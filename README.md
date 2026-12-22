@@ -1,58 +1,92 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# 🍕 Sistema de Pedidos — SaaS Multi-tenant para Restaurantes
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Sistema completo de gestão de pedidos para pequenos estabelecimentos (pizzarias, lanchonetes, hamburguerias), desenvolvido como SaaS multi-tenant — cada loja com seu próprio cardápio, painel de gestão e equipe.
 
-## About Laravel
+## 📋 Funcionalidades
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+### Painel Administrativo
+- Cadastro e gerenciamento de lojas
+- Ativação/desativação de lojas
+- Criação de logins de lojistas
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+### Painel do Lojista
+- Gestão de categorias e produtos (com upload e recorte de imagem)
+- Adicionais por produto
+- Gestão de mesas com geração de QR Code
+- Dashboard com métricas em tempo real (pedidos, vendas, status)
+- Relatórios de vendas por período
+- Gerenciamento da própria equipe (cozinha, entregadores)
+- Configurações da loja: logo, horário de funcionamento, fechamento manual de emergência
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+### Cardápio Público
+- Cardápio de delivery, acessado por link único da loja
+- Cardápio via QR Code para atendimento em mesa (salão)
+- Carrinho de compras com adicionais e observações
+- Navegação rápida por categorias (menu fixo com scroll suave)
+- Bloqueio automático de pedidos fora do horário de funcionamento
 
-## Learning Laravel
+### Painel da Cozinha
+- Atualização de pedidos em tempo real via WebSockets (sem precisar recarregar a página)
+- Fluxo de status: recebido → em preparo → pronto → saiu para entrega/retirada
+- Cronômetro por pedido, com destaque visual para pedidos atrasados
+- Confirmação de pagamento
+- Atribuição manual de entregador
+- Cancelamento de pedido com motivo (sugestões + mensagem personalizada)
+- Notificação sonora para novos pedidos
+- Chat em tempo real com o cliente
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+### Painel do Entregador
+- Lista de entregas atribuídas
+- Compartilhamento de localização em tempo real (geolocalização do navegador)
+- Chat em tempo real com o cliente
+- Confirmação de pagamento na entrega
+- Finalização da entrega
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+### Rastreamento do Cliente
+- Página de acompanhamento do pedido em tempo real
+- Mapa ao vivo com a localização do entregador (Leaflet + OpenStreetMap)
+- Chat temporário com a cozinha/entregador (sem persistência permanente de dados)
+- Exibição de itens, adicionais, observações e motivo de cancelamento (quando aplicável)
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+## 🛠️ Tecnologias
 
-## Agentic Development
+- **Back-end:** Laravel 13, PHP 8.3
+- **Front-end:** Blade, Tailwind CSS, Alpine.js
+- **Banco de dados:** MySQL
+- **Tempo real:** Laravel Reverb (WebSockets)
+- **Mapas:** Leaflet + OpenStreetMap (sem custo)
+- **Upload de imagens:** Cropper.js (recorte no navegador)
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## 🏗️ Arquitetura
+
+O sistema utiliza controle de acesso por papéis (`role`), com quatro perfis de usuário:
+
+- **Admin** — gerencia todas as lojas do sistema
+- **Lojista** — gerencia sua própria loja, produtos e equipe
+- **Cozinha** — gerencia o fluxo de pedidos
+- **Entregador** — gerencia suas entregas
+
+Cada loja é isolada por `store_id`, garantindo que um lojista nunca acesse dados de outra loja.
+
+## ⚙️ Instalação local
 
 ```bash
-composer require laravel/boost --dev
+composer install
+npm install
 
-php artisan boost:install
+cp .env.example .env
+php artisan key:generate
+
+# Configure o banco de dados no .env, depois:
+php artisan migrate --seed
+
+php artisan storage:link
+npm run build
+
+php artisan serve
+php artisan reverb:start
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+## 📌 Status do projeto
 
-## Contributing
-
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Projeto em desenvolvimento ativo, testado com múltiplos usuários simultâneos (cliente, cozinha, entregador) em tempo real.
