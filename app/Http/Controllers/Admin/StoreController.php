@@ -68,11 +68,12 @@ class StoreController extends Controller
         return back()->with('success', 'Status da loja atualizado!');
     }
 
-    public function destroy(Store $store): RedirectResponse
+        public function destroy(Store $store): RedirectResponse
     {
-        $store->delete();
+        // se algo falhar, nada é apagado
+        \Illuminate\Support\Facades\DB::transaction(fn () => $store->delete());
 
         return redirect()->route('admin.stores.index')
-            ->with('success', 'Loja removida com sucesso!');
+            ->with('success', 'Loja e usuários removidos com sucesso!');
     }
 }

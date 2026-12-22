@@ -7,16 +7,19 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class TeamController extends Controller
 {
+    private const ROLES = ['cozinha', 'entregador', 'atendente', 'caixa'];
+
     public function index(): View
     {
         $store = auth()->user()->store;
 
         $team = $store->users()
-            ->whereIn('role', ['cozinha', 'entregador'])
+            ->whereIn('role', self::ROLES)
             ->latest()
             ->get();
 
@@ -36,7 +39,7 @@ class TeamController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'min:6'],
-            'role' => ['required', 'in:cozinha,entregador'],
+            'role' => ['required', Rule::in(self::ROLES)],
         ]);
 
         $store->users()->create([
@@ -65,7 +68,7 @@ class TeamController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email,' . $user->id],
             'password' => ['nullable', 'string', 'min:6'],
-            'role' => ['required', 'in:cozinha,entregador'],
+            'role' => ['required', Rule::in(self::ROLES)],
         ]);
 
         if (!empty($validated['password'])) {
@@ -98,6 +101,6 @@ class TeamController extends Controller
     private function authorizeTeamMember(User $user): void
     {
         abort_if($user->store_id !== auth()->user()->store_id, 403);
-        abort_unless(in_array($user->role, ['cozinha', 'entregador']), 403);
+        abort_unless(in_array($user->role, self::ROLES), 403);
     }
 }

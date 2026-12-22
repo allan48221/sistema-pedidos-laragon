@@ -19,7 +19,12 @@ class ProductAddonController extends Controller
             'price' => ['required', 'numeric', 'min:0'],
         ]);
 
-        $product->addons()->create($validated);
+                $addon = $product->addons()->create($validated);
+
+        \App\Services\ActivityLogger::log(
+            'addon_created',
+            "Cadastrou o adicional \"{$addon->name}\" no produto \"{$product->name}\" (R$ " . number_format($addon->price, 2, ',', '.') . ")"
+        );
 
         return back()->with('success', 'Adicional criado com sucesso!');
     }

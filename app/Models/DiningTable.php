@@ -25,4 +25,11 @@ class DiningTable extends Model
     {
         return $this->hasMany(Order::class, 'table_id');
     }
+     public function openOrders(): HasMany
+{
+    return $this->orders()
+        ->where('type', 'local')
+        ->whereNull('closed_at')
+        ->where('status', '!=', 'cancelado');
+}
 }

@@ -31,11 +31,13 @@
                         @error('password') <p class="text-red-600 text-sm mt-1">{{ $message }}</p> @enderror
                     </div>
 
-                    <div>
+                                       <div>
                         <label class="block text-sm font-medium text-gray-700">Função</label>
                         <select name="role" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm" required>
                             <option value="cozinha" {{ old('role') == 'cozinha' ? 'selected' : '' }}>🍳 Cozinha</option>
                             <option value="entregador" {{ old('role') == 'entregador' ? 'selected' : '' }}>🛵 Entregador</option>
+                            <option value="atendente" {{ old('role') == 'atendente' ? 'selected' : '' }}>🧑‍💼 Atendente</option>
+                            <option value="caixa" {{ old('role') == 'caixa' ? 'selected' : '' }}>💰 Caixa</option>
                         </select>
                         @error('role') <p class="text-red-600 text-sm mt-1">{{ $message }}</p> @enderror
                     </div>

@@ -12,11 +12,13 @@ class RedirectController extends Controller
     {
         $user = Auth::user();
 
-        return match ($user->role) {
+                return match ($user->role) {
             'admin' => redirect()->route('admin.dashboard'),
             'lojista' => redirect()->route('lojista.dashboard'),
             'cozinha' => redirect()->route('cozinha.index'),
             'entregador' => redirect()->route('entregador.index'),
+            'atendente' => redirect()->route('atendente.select-table'),
+            'caixa' => redirect()->route('caixa.index'),
             default => redirect('/'),
         };
     }

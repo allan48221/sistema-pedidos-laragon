@@ -2,29 +2,31 @@
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>{{ $store->name }} — {{ $table->name }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-gray-50 min-h-screen">
 
-    <div x-data="cart()" @open-product.window="openProduct($event.detail)">
+    <div x-data="cart()"
+         @open-product.window="openProduct($event.detail)"
+         @open-order-history.window="orderHistoryOpen = true; orderHistory = window.getOrderHistory('{{ $store->slug }}')">
 
-      <header class="bg-white shadow-sm">
-    <div class="max-w-3xl mx-auto px-4 py-6 flex items-center justify-between">
+           <header class="bg-white shadow-sm">
+    <div class="max-w-3xl mx-auto px-4 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
 
-        <div class="flex items-center gap-3">
+        <div class="flex items-center gap-3 min-w-0">
 
             @if($store->logo)
                 <img 
                     src="{{ Storage::url($store->logo) }}"
                     alt="{{ $store->name }}"
-                    class="w-14 h-14 rounded-full object-cover border"
+                    class="w-12 h-12 sm:w-14 sm:h-14 rounded-full object-cover border shrink-0"
                 >
             @endif
 
-            <div>
-                <h1 class="text-xl font-bold text-gray-800">
+            <div class="min-w-0">
+                <h1 class="text-lg sm:text-xl font-bold text-gray-800 truncate">
                     {{ $store->name }}
                 </h1>
 
@@ -35,10 +37,22 @@
 
         </div>
 
+        <div class="flex items-center gap-2 flex-wrap">
+            <button @click="$dispatch('open-order-history')"
+                class="flex items-center gap-1.5 text-xs sm:text-sm bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium px-3 py-2 rounded-lg whitespace-nowrap">
+                <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                Meus pedidos
+            </button>
 
-        <span class="bg-indigo-100 text-indigo-700 text-xs font-bold px-3 py-1 rounded-full">
-            🍽️ ATENDIMENTO NO SALÃO
-        </span>
+            <span class="flex items-center gap-1.5 bg-indigo-100 text-indigo-700 text-xs font-bold px-3 py-1.5 rounded-full whitespace-nowrap">
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 3v1.5M4.5 8.25H3m18 0h-1.5M4.5 12H3m18 0h-1.5m-15 3.75H3m18 0h-1.5M8.25 19.5V21M12 3v1.5m0 15V21m3.75-18v1.5m0 15V21M6.75 6.75h10.5v10.5H6.75V6.75z" />
+                </svg>
+                ATENDIMENTO NO SALÃO
+            </span>
+        </div>
 
     </div>
 </header>
@@ -211,6 +225,38 @@
             </div>
         </div>
 
+        {{-- Modal: histórico de pedidos --}}
+        <div x-show="orderHistoryOpen" x-cloak
+             class="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center z-50"
+             @click.self="orderHistoryOpen = false">
+            <div class="bg-white rounded-t-2xl sm:rounded-2xl w-full sm:max-w-md p-6 max-h-[80vh] overflow-y-auto">
+                <h3 class="text-lg font-bold text-gray-800 mb-4">Meus pedidos</h3>
+
+                <div class="space-y-3">
+                    <template x-for="order in orderHistory" :key="order.id">
+                        <div class="block border rounded-lg p-3">
+                            <div class="flex justify-between items-center">
+                                <span class="font-semibold text-gray-800" x-text="'Pedido #' + order.id"></span>
+                                <span class="text-indigo-600 font-bold text-sm"
+                                      x-text="'R$ ' + order.total.toFixed(2).replace('.', ',')"></span>
+                            </div>
+                            <p class="text-xs text-gray-400 mt-1" x-text="order.date"></p>
+                            <p class="text-xs text-gray-500 mt-1" x-text="order.status"></p>
+                        </div>
+                    </template>
+
+                    <template x-if="orderHistory.length === 0">
+                        <p class="text-gray-400 text-sm text-center py-6">Nenhum pedido encontrado.</p>
+                    </template>
+                </div>
+
+                <button @click="orderHistoryOpen = false"
+                    class="w-full mt-4 border border-gray-300 text-gray-600 py-2 rounded-lg text-sm">
+                    Fechar
+                </button>
+            </div>
+        </div>
+
     </div>
 
     <script>
@@ -224,6 +270,8 @@
                 quantity: 1,
                 items: [],
                 checkoutUrl: '{{ route('public.table.order.store', ['slug' => $store->slug, 'code' => $table->code]) }}',
+                orderHistoryOpen: false,
+                orderHistory: [],
 
                 openProduct(product) {
                     this.selectedProduct = product;

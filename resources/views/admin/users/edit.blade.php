@@ -33,10 +33,11 @@
 
                     <div>
                         <label class="block text-sm font-medium text-gray-700">Função</label>
-                        <select name="role" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm" required>
+                                              <select name="role" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm" required>
                             <option value="lojista" {{ $user->role == 'lojista' ? 'selected' : '' }}>Lojista</option>
                             <option value="cozinha" {{ $user->role == 'cozinha' ? 'selected' : '' }}>Cozinha</option>
                             <option value="entregador" {{ $user->role == 'entregador' ? 'selected' : '' }}>Entregador</option>
+                            <option value="atendente" {{ $user->role == 'atendente' ? 'selected' : '' }}>Atendente</option>
                         </select>
                     </div>
 

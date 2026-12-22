@@ -31,11 +31,13 @@
                             class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
                     </div>
 
-                    <div>
+                                      <div>
                         <label class="block text-sm font-medium text-gray-700">Função</label>
                         <select name="role" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm" required>
                             <option value="cozinha" {{ $user->role == 'cozinha' ? 'selected' : '' }}>🍳 Cozinha</option>
                             <option value="entregador" {{ $user->role == 'entregador' ? 'selected' : '' }}>🛵 Entregador</option>
+                            <option value="atendente" {{ $user->role == 'atendente' ? 'selected' : '' }}>🧑‍💼 Atendente</option>
+                            <option value="caixa" {{ old('role', $user->role) == 'caixa' ? 'selected' : '' }}>💰 Caixa</option>
                         </select>
                     </div>
 

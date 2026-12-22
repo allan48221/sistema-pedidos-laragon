@@ -53,8 +53,31 @@ class User extends Authenticatable
         return $this->role === 'cozinha';
     }
 
-    public function isEntregador(): bool
+        public function isEntregador(): bool
     {
         return $this->role === 'entregador';
     }
+
+    public function isAtendente(): bool
+    {
+        return $this->role === 'atendente';
+    }
+
+    public function isCaixa(): bool
+{
+    return $this->role === 'caixa';
 }
+
+public function roleLabel(): string
+{
+    return match ($this->role) {
+        'admin' => 'Admin',
+        'lojista' => 'Lojista',
+        'cozinha' => 'Cozinha',
+        'entregador' => 'Entregador',
+        'atendente' => 'Atendente',
+        'caixa' => 'Caixa',
+        default => (string) $this->role,
+    };
+}
+}  

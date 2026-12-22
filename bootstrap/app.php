@@ -20,6 +20,10 @@ return Application::configure(basePath: dirname(__DIR__))
         'role' => EnsureUserHasRole::class,
     ]);
 
+    $middleware->validateCsrfTokens(except: [
+        'webhook/infinitepay',
+    ]);
+
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

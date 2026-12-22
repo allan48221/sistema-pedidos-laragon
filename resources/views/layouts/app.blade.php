@@ -12,12 +12,35 @@
         <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
         <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
 
+        <!-- Configuração pública do sistema -->
+        <script>
+           window.APP_CONFIG = {
+        reverbKey: @json(config('reverb.apps.apps.0.key')),
+        reverbHost: @json(config('reverb_public.host')),
+        reverbPort: {{ (int) config('reverb_public.port') }},
+        reverbScheme: @json(config('reverb_public.scheme')),
+         };
+        </script>
+
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
+
+        @include('partials.pwa-head')
+    
     </head>
     <body class="font-sans antialiased">
         <div class="min-h-screen bg-gray-100">
             @include('layouts.navigation')
+          @unless (request()->routeIs('*dashboard'))
+    <div style="background:#fff">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8" style="padding-top:14px">
+            <a href="{{ route('dashboard') }}"
+               style="display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:12px;background:#4f46e5;color:#fff;font-size:14px;font-weight:700;text-decoration:none">
+                ← Voltar ao painel
+            </a>
+        </div>
+    </div>
+@endunless
 
             <!-- Page Heading -->
             @isset($header)

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Lojista;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -15,9 +16,29 @@ class DashboardController extends Controller
 
         $stats = [
             'orders_today' => (clone $todayOrders)->count(),
+
             'revenue_today' => (clone $todayOrders)->whereNotIn('status', ['cancelado'])->sum('total'),
-            'in_progress' => $store->orders()->whereIn('status', ['recebido', 'em_preparo', 'pronto', 'saiu_para_entrega'])->count(),
-            'completed_today' => (clone $todayOrders)->where('status', 'entregue')->count(),
+
+            // Pronto + local já está finalizado (aguardando só o atendente levar à mesa),
+            // por isso não entra mais como "em andamento".
+            'in_progress' => $store->orders()
+                ->where(function ($query) {
+                    $query->whereIn('status', ['recebido', 'em_preparo', 'saiu_para_entrega'])
+                        ->orWhere(function ($query) {
+                            $query->where('status', 'pronto')->where('type', 'delivery');
+                        });
+                })
+                ->count(),
+
+            // Conta "entregue" (delivery) OU "pronto" + local (mesa concluída).
+            'completed_today' => (clone $todayOrders)
+                ->where(function ($query) {
+                    $query->where('status', 'entregue')
+                        ->orWhere(function ($query) {
+                            $query->where('type', 'local')->where('status', 'pronto');
+                        });
+                })
+                ->count(),
         ];
 
         $recentOrders = $store->orders()
@@ -28,7 +49,7 @@ class DashboardController extends Controller
 
         $topProducts = $store->products()
             ->withCount(['orderItems as total_sold' => function ($query) {
-                $query->select(\DB::raw('coalesce(sum(quantity), 0)'));
+                $query->select(DB::raw('coalesce(sum(quantity), 0)'));
             }])
             ->orderByDesc('total_sold')
             ->limit(5)

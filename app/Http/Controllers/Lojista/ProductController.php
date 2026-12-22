@@ -50,9 +50,14 @@ class ProductController extends Controller
         }
         unset($validated['image_base64']);
 
-        $validated['available'] = true;
+                $validated['available'] = true;
 
-        $store->products()->create($validated);
+        $product = $store->products()->create($validated);
+
+        \App\Services\ActivityLogger::log(
+            'product_created',
+            "Cadastrou o produto \"{$product->name}\" (R$ " . number_format($product->price, 2, ',', '.') . ")"
+        );
 
         return redirect()->route('lojista.products.index')
             ->with('success', 'Produto criado com sucesso!');

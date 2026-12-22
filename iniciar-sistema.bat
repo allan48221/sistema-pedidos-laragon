@@ -1,9 +1,7 @@
 @echo off
-echo Iniciando o Laragon...
-start "" "C:\laragon\laragon.exe"
-
-echo Aguardando o Laragon subir (Apache + MySQL)...
-timeout /t 8 /nobreak > nul
+echo Aguardando 6 segundos para voce abrir o Laragon manualmente...
+echo (Abra o Laragon agora e clique em "Iniciar Tudo")
+timeout /t 6 /nobreak
 
 echo Garantindo link de storage...
 cd /d C:\laragon\www\sistema-pedidos
@@ -19,22 +17,17 @@ start "2 - Reverb" cmd /k "cd /d C:\laragon\www\sistema-pedidos && php artisan r
 
 timeout /t 2 /nobreak > nul
 
-echo Abrindo Cloudflare Tunnel - Site (porta 8000)...
-start "3 - Cloudflare Site" cmd /k "cloudflared tunnel --url http://localhost:8000"
+echo Abrindo Fila de impressao (queue:listen)...
+start "3 - Fila de Impressao" cmd /k "cd /d C:\laragon\www\sistema-pedidos && php artisan queue:listen --tries=3"
 
 timeout /t 2 /nobreak > nul
 
-echo Abrindo Cloudflare Tunnel - Reverb (porta 8080)...
-start "4 - Cloudflare Reverb" cmd /k "cloudflared tunnel --url http://localhost:8080"
+echo Abrindo Cloudflare Tunnel (sistema-pedidos)...
+start "4 - Cloudflare Tunnel" cmd /k "cloudflared tunnel run sistema-pedidos"
 
 echo.
 echo ===================================================
-echo Tudo aberto! Agora faca o seguinte:
-echo 1. Copie as duas URLs que aparecerem nos terminais
-echo    "3 - Cloudflare Site" e "4 - Cloudflare Reverb"
-echo 2. Cole no arquivo .env (APP_URL e REVERB_HOST)
-echo 3. Rode: php artisan config:clear ^&^& npm run build
-echo 4. Reinicie o terminal "2 - Reverb"
+echo Tudo pronto! Seu sistema esta disponivel em:
+echo    https://app.sistemapedidos.shop
 echo ===================================================
 echo.
-pause

@@ -35,10 +35,17 @@
                             <tr>
                                 <td class="px-4 py-3 font-medium">{{ $member->name }}</td>
                                 <td class="px-4 py-3">{{ $member->email }}</td>
-                                <td class="px-4 py-3">
-                                    <span class="text-xs px-2 py-1 rounded font-semibold
-                                        {{ $member->role === 'cozinha' ? 'bg-blue-100 text-blue-700' : 'bg-orange-100 text-orange-700' }}">
-                                        {{ $member->role === 'cozinha' ? '🍳 Cozinha' : '🛵 Entregador' }}
+                                                             <td class="px-4 py-3">
+                                    @php
+                                        $roleBadge = match ($member->role) {
+                                            'cozinha' => [' Cozinha', 'bg-blue-100 text-blue-700'],
+                                            'entregador' => [' Entregador', 'bg-orange-100 text-orange-700'],
+                                            'atendente' => [' Atendente', 'bg-purple-100 text-purple-700'],
+                                            default => [ucfirst($member->role), 'bg-gray-100 text-gray-700'],
+                                        };
+                                    @endphp
+                                    <span class="text-xs px-2 py-1 rounded font-semibold {{ $roleBadge[1] }}">
+                                        {{ $roleBadge[0] }}
                                     </span>
                                 </td>
                                 <td class="px-4 py-3 text-right space-x-2">

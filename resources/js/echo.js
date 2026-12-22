@@ -1,14 +1,18 @@
 import Echo from 'laravel-echo';
-
 import Pusher from 'pusher-js';
+
 window.Pusher = Pusher;
 
-window.Echo = new Echo({
-    broadcaster: 'reverb',
-    key: import.meta.env.VITE_REVERB_APP_KEY,
-    wsHost: import.meta.env.VITE_REVERB_HOST,
-    wsPort: import.meta.env.VITE_REVERB_PORT ?? 80,
-    wssPort: import.meta.env.VITE_REVERB_PORT ?? 443,
-    forceTLS: (import.meta.env.VITE_REVERB_SCHEME ?? 'https') === 'https',
-    enabledTransports: ['ws', 'wss'],
-});
+// Algumas páginas públicas do sistema não precisam de Reverb.
+// Nelas, não existe APP_CONFIG e o Echo não deve ser inicializado.
+if (window.APP_CONFIG?.reverbKey) {
+    window.Echo = new Echo({
+        broadcaster: 'reverb',
+        key: window.APP_CONFIG.reverbKey,
+        wsHost: window.APP_CONFIG.reverbHost,
+        wsPort: window.APP_CONFIG.reverbPort,
+        wssPort: window.APP_CONFIG.reverbPort,
+        forceTLS: window.APP_CONFIG.reverbScheme === 'https',
+        enabledTransports: ['ws', 'wss'],
+    });
+}

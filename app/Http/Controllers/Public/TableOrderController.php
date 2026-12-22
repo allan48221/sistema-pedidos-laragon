@@ -16,12 +16,11 @@ class TableOrderController extends Controller
     public function store(Request $request, string $slug, string $code): RedirectResponse
     {
         $store = Store::where('slug', $slug)->where('active', true)->firstOrFail();
-
         abort_unless($store->hasQrCode(), 404);
 
         if (!$store->isOpenNow()) {
-    return back()->withErrors(['closed' => 'Desculpe, a loja está fechada no momento e não está aceitando pedidos.']);
-}
+            return back()->withErrors(['closed' => 'Desculpe, a loja está fechada no momento e não está aceitando pedidos.']);
+        }
 
         $table = DiningTable::where('store_id', $store->id)->where('code', $code)->firstOrFail();
 
@@ -38,13 +37,16 @@ class TableOrderController extends Controller
             'items.*.addon_ids.*' => ['exists:product_addons,id'],
         ]);
 
-        $order = DB::transaction(function () use ($store, $table, $validated) {
+        // Define o status inicial: pula "recebido" se a loja tiver auto-aceitar ligado para pedidos locais
+        $initialStatus = $store->auto_accept_local ? 'em_preparo' : 'recebido';
+
+        $order = DB::transaction(function () use ($store, $table, $validated, $initialStatus) {
             $total = 0;
 
             $order = $store->orders()->create([
                 'table_id' => $table->id,
                 'type' => 'local',
-                'status' => 'recebido',
+                'status' => $initialStatus,
                 'total' => 0,
             ]);
 
@@ -84,11 +86,13 @@ class TableOrderController extends Controller
         return redirect()->route('public.table.order.sent', ['slug' => $slug, 'code' => $code]);
     }
 
-    public function sent(string $slug, string $code)
+        public function sent(string $slug, string $code)
     {
         $store = Store::where('slug', $slug)->firstOrFail();
         $table = DiningTable::where('store_id', $store->id)->where('code', $code)->firstOrFail();
 
-        return view('public.table-order-sent', compact('store', 'table'));
+        $order = $table->orders()->latest()->first();
+
+        return view('public.table-order-sent', compact('store', 'table', 'order'));
     }
-}
+} // <-- fecha a classe TableOrderController
