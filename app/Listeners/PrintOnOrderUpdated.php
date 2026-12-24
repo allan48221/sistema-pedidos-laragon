@@ -8,10 +8,8 @@ use App\Services\PrintDispatcher;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Imprime automaticamente quando o pedido "esta pronto para a cozinha":
- *  - local (mesa/comanda/QR): na criacao
- *  - delivery dinheiro/credito/debito: na criacao
- *  - delivery Pix/InfinityPay: quando o pagamento for confirmado
+ * Imprime automaticamente quando o pedido entra em preparo
+ * (aceito pelo lojista ou pelo auto-aceitar).
  * Cada pedido e impresso automaticamente uma unica vez (coluna printed_at).
  */
 class PrintOnOrderUpdated
@@ -19,10 +17,6 @@ class PrintOnOrderUpdated
     public function handle(OrderStatusUpdated $event): void
     {
         $order = $event->order;
-
-        if ($order->status === 'cancelado') {
-            return;
-        }
 
         // Seguranca: nunca imprime automatico pedido com mais de 2 horas
         if ($order->created_at && $order->created_at->lt(now()->subHours(2))) {
@@ -48,17 +42,7 @@ class PrintOnOrderUpdated
     }
 
     private function shouldPrint(Order $order): bool
-{
-    // Local (mesa/comanda/QR) imprime sempre na criação
-    if (!in_array($order->type, ['delivery', 'pickup'], true)) {
-        return true;
+    {
+        return $order->status === 'em_preparo';
     }
-
-    // Delivery e retirada com Pix/InfinityPay esperam o pagamento ser confirmado
-    if (in_array($order->payment_method, ['pix', 'infinitepay'], true)) {
-        return !empty($order->payment_status);
-    }
-
-    return true;
-}
 }

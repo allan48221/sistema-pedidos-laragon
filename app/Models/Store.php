@@ -249,6 +249,18 @@ public function getBackgroundCssAttribute(): string
         return $inside;
     }
 
+    public function diasAvisoPagamento(): ?int
+{
+    if (!$this->payment_warning_started_at) {
+        return null;
+    }
+
+    $inicio = \Illuminate\Support\Carbon::parse($this->payment_warning_started_at)->startOfDay();
+    $dias = 5 - (int) $inicio->diffInDays(now()->startOfDay());
+
+    return $dias > 0 ? $dias : null;
+}
+
     /**
      * Distância em metros entre dois pontos (fórmula de Haversine).
      */

@@ -49,10 +49,11 @@ class ReportController extends Controller
         $stats['cancellation_rate'] = $stats['total_orders'] > 0
             ? round(($stats['cancelled'] / $stats['total_orders']) * 100, 1)
             : 0;
+$validOrders = $stats['total_orders'] - $stats['cancelled'];
 
-        $stats['average_ticket'] = $stats['delivered'] > 0
-            ? $stats['revenue'] / $stats['delivered']
-            : 0;
+$stats['average_ticket'] = $validOrders > 0
+    ? $stats['revenue'] / $validOrders
+    : 0;
 
         // Separação por tipo (delivery, retirada e mesa)
         $typeSummary = fn (string $type) => [
@@ -71,6 +72,13 @@ class ReportController extends Controller
 
         // Vendas por atendente / caixa (sempre mostra todos, para comparar)
         $byWaiter = $this->buildWaiterReport($allOrdersInPeriod);
+
+                 $byPayment = (clone $ordersInPeriod)
+            ->where('status', '!=', 'cancelado')
+            ->selectRaw('payment_method, COUNT(*) as orders, SUM(total) as revenue')
+            ->groupBy('payment_method')
+            ->orderByDesc('revenue')
+            ->get();
 
         // Entregas por entregador (sempre mostra todos)
         $byCourier = $this->buildCourierReport($store->id, $start, $end);
@@ -115,7 +123,7 @@ class ReportController extends Controller
 
         return view('lojista.reports.index', compact(
             'store', 'period', 'start', 'end', 'stats', 'byType', 'byWaiter',
-            'byCourier', 'courierTotals',
+            'byCourier', 'byPayment', 'courierTotals',
             'waiterOptions', 'waiter', 'topProducts', 'dailySales', 'ordersList'
         ));
     }
@@ -274,7 +282,7 @@ class ReportController extends Controller
             ->whereNull('orders.deleted_at')
             ->where('orders.status', '!=', 'cancelado')
             ->whereNotNull('deliveries.delivered_at')
-            ->whereBetween('deliveries.delivered_at', [$start, $end])
+            ->whereBetween('orders.created_at', [$start, $end])
             ->selectRaw('deliveries.delivery_user_id')
             ->selectRaw('COUNT(*) as deliveries')
             ->selectRaw('COALESCE(SUM(orders.total), 0) as total')

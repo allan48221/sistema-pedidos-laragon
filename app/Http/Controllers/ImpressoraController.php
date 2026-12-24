@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\Printer;
+use App\Services\ActivityLogger;
 use App\Services\PrinterService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Throwable;
 
@@ -54,6 +56,8 @@ class ImpressoraController extends Controller
         $printer = Printer::create($data + ['store_id' => auth()->user()->store_id]);
         $printer->categories()->sync($categoryIds);
 
+        $this->log('printer_created', "Cadastrou a impressora \"{$printer->name}\"");
+
         return redirect()->route('impressoras.index')->with('success', 'Impressora cadastrada.');
     }
 
@@ -63,8 +67,24 @@ class ImpressoraController extends Controller
 
         [$data, $categoryIds] = $this->payload($request);
 
+        $antes = $this->retrato($printer);
+
         $printer->update($data);
         $printer->categories()->sync($categoryIds);
+
+        $depois = $this->retrato($printer);
+
+        $mudancas = [];
+
+        foreach ($depois as $campo => $valor) {
+            if ($antes[$campo] !== $valor) {
+                $mudancas[] = "{$campo}: {$antes[$campo]} → {$valor}";
+            }
+        }
+
+        if ($mudancas) {
+            $this->log('printer_updated', "Editou a impressora \"{$antes['nome']}\" (" . implode('; ', $mudancas) . ')');
+        }
 
         return redirect()->route('impressoras.index')->with('success', 'Impressora atualizada.');
     }
@@ -75,6 +95,9 @@ class ImpressoraController extends Controller
 
         $printer->update(['active' => !$printer->active]);
 
+        $acao = $printer->active ? 'Ativou' : 'Desativou';
+        $this->log('printer_updated', "{$acao} a impressora \"{$printer->name}\"");
+
         return back()->with('success', $printer->active ? 'Impressora ativada.' : 'Impressora desativada (nao imprime mais automatico).');
     }
 
@@ -82,7 +105,11 @@ class ImpressoraController extends Controller
     {
         $this->own($printer);
 
+        $nome = $printer->name;
+
         $printer->delete();
+
+        $this->log('printer_deleted', "Excluiu a impressora \"{$nome}\"");
 
         return redirect()->route('impressoras.index')->with('success', 'Impressora removida.');
     }
@@ -124,10 +151,39 @@ class ImpressoraController extends Controller
 
         $printer->categories()->sync([]);
 
-        Printer::where('store_id', $storeId)->where('id', '!=', $printer->id)->update(['active' => false]);
+        $desativadas = Printer::where('store_id', $storeId)
+            ->where('id', '!=', $printer->id)
+            ->where('active', true)
+            ->update(['active' => false]);
+
+        $extra = $desativadas ? " e desativou {$desativadas} outra(s) impressora(s)" : '';
+        $this->log('printer_updated', "Usou o modo simples com a impressora \"{$printer->windows_name}\"{$extra}");
 
         return redirect()->route('impressoras.index')
             ->with('success', 'Pronto! Todos os pedidos serao impressos automaticamente nessa impressora USB. Use "Testar" para conferir.');
+    }
+
+    private function log(string $acao, string $descricao): void
+    {
+        ActivityLogger::log($acao, Str::limit($descricao, 250));
+    }
+
+    // "Retrato" da impressora, para comparar antes e depois
+    private function retrato(Printer $printer): array
+    {
+        $categorias = $printer->categories()->get()->pluck('name')->sort()->join(', ');
+
+        return [
+            'nome' => (string) $printer->name,
+            'conexão' => $printer->connection === 'network' ? 'Rede' : 'USB',
+            'nome no Windows' => $printer->windows_name ?: 'vazio',
+            'IP' => $printer->ip ?: 'vazio',
+            'porta' => (string) $printer->port,
+            'vias' => (string) $printer->copies,
+            'colunas' => (string) $printer->columns,
+            'imprime' => $printer->print_all ? 'tudo' : ($categorias ?: 'nada'),
+            'ativa' => $printer->active ? 'sim' : 'não',
+        ];
     }
 
     private function payload(Request $request): array

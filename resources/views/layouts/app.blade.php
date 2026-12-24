@@ -56,5 +56,6 @@
                 {{ $slot }}
             </main>
         </div>
+        @include('partials.aviso-pagamento')
     </body>
 </html>

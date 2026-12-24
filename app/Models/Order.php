@@ -9,7 +9,9 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Storage;
 
+
 class Order extends Model
+
 {
     use SoftDeletes;
 

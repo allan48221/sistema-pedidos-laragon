@@ -91,11 +91,7 @@
                     @endif
                 </form>
 
-                <a href="{{ route('lojista.reports.export', ['period' => $period, 'start' => $start->format('Y-m-d'), 'end' => $end->format('Y-m-d'), 'waiter' => $waiter]) }}"
-                   class="inline-flex items-center gap-1.5 text-sm font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 px-4 py-2 rounded-lg transition">
-                    {!! $icon('download', 'w-4 h-4') !!}
-                    Exportar CSV
-                </a>
+                @include('relatorio-pdf')
             </div>
 
             {{-- Cards de resumo --}}
@@ -191,79 +187,72 @@
             </div>
 
             {{-- Entregas por entregador --}}
-            <div class="bg-white rounded-2xl shadow-sm p-6">
-                <div class="flex items-center gap-2 mb-1">
-                    <span style="color:#1e408c">{!! $icon('delivery', 'w-5 h-5') !!}</span>
-                    <h3 class="font-semibold text-gray-800">Entregas por entregador</h3>
-                </div>
-                <p class="text-xs text-gray-400 mb-4">
-                    Entregas concluídas no período, de quem fez mais para quem fez menos.
-                </p>
+           {{-- Entregas por entregador --}}
+<div class="bg-white rounded-2xl shadow-sm p-6">
+    <div class="flex items-center gap-2 mb-1">
+        <span style="color:#1e408c">{!! $icon('delivery', 'w-5 h-5') !!}</span>
+        <h3 class="font-semibold text-gray-800">Entregas por entregador</h3>
+    </div>
+    <p class="text-xs text-gray-400 mb-4">Quantas entregas cada um concluiu no período e quanto elas somaram.</p>
 
-                <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 mb-5">
-                    <div class="bg-gray-50 rounded-xl p-4">
-                        <p class="text-xs text-gray-500">Entregas concluídas</p>
-                        <p class="text-2xl font-bold text-gray-800">{{ $courierTotals['deliveries'] }}</p>
-                    </div>
-                    <div class="bg-gray-50 rounded-xl p-4">
-                        <p class="text-xs text-gray-500">Valor dos pedidos entregues</p>
-                        <p class="text-2xl font-bold text-gray-800">{{ $money($courierTotals['total']) }}</p>
-                    </div>
-                    <div class="rounded-xl p-4" style="background:#eef3fb">
-                        <p class="text-xs text-gray-500">Taxas de entrega arrecadadas</p>
-                        <p class="text-2xl font-bold text-indigo-600">{{ $money($courierTotals['fees']) }}</p>
-                        <p class="text-xs text-gray-400">{{ $courierTotals['charged'] }} {{ $courierTotals['charged'] === 1 ? 'entrega cobrada' : 'entregas cobradas' }}</p>
-                    </div>
-                </div>
-
-                @php $maxCourier = $byCourier->max('deliveries') ?: 1; @endphp
-
-                @if ($byCourier->isEmpty())
-                    <p class="text-gray-400 text-sm text-center py-6">Nenhuma entrega concluída no período.</p>
-                @else
-                    <div class="overflow-x-auto">
-                        <table class="min-w-full text-sm">
-                            <thead>
-                                <tr class="text-left text-xs uppercase tracking-wide text-gray-400 border-b border-gray-100">
-                                    <th class="py-2 pr-4 font-medium">Entregador</th>
-                                    <th class="py-2 px-4 font-medium text-right">Entregas</th>
-                                    <th class="py-2 px-4 font-medium text-right">Valor dos pedidos</th>
-                                    <th class="py-2 px-4 font-medium text-right">Taxas</th>
-                                    <th class="py-2 pl-4 font-medium text-right">Cobrado na entrega</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach ($byCourier as $i => $courier)
-                                    <tr class="border-b border-gray-50 last:border-0">
-                                        <td class="py-3 pr-4">
-                                            <div class="flex items-center gap-3">
-                                                <span class="rank {{ $i < 3 ? 'rank-' . ($i + 1) : '' }}">{{ $i + 1 }}</span>
-                                                <div class="min-w-0 flex-1">
-                                                    <p class="font-medium text-gray-800">{{ $courier->name }}</p>
-                                                    <div class="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden mt-1.5 max-w-xs">
-                                                        <div class="h-full rounded-full"
-                                                             style="background:linear-gradient(90deg,#7ea2e0,#1e408c);width: {{ max(4, ($courier->deliveries / $maxCourier) * 100) }}%"></div>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td class="py-3 px-4 text-right font-semibold text-gray-800">{{ $courier->deliveries }}</td>
-                                        <td class="py-3 px-4 text-right text-gray-700">{{ $money($courier->total) }}</td>
-                                        <td class="py-3 px-4 text-right text-gray-700">
-                                            {{ $money($courier->fees) }}
-                                            <span class="block text-xs text-gray-400">{{ $courier->charged }} {{ $courier->charged === 1 ? 'cobrada' : 'cobradas' }}</span>
-                                        </td>
-                                        <td class="py-3 pl-4 text-right font-semibold text-gray-800">{{ $money($courier->collected) }}</td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                    <p class="text-xs text-gray-400 mt-3">
-                        Pedidos cancelados não entram. "Cobrado na entrega" é o valor dos pedidos pagos na hora (dinheiro ou cartão na maquininha).
-                    </p>
-                @endif
+    @forelse ($byCourier as $i => $courier)
+        <div class="border border-gray-100 rounded-xl p-4 mb-3">
+            <div class="flex items-center gap-3 mb-3">
+                <span class="rank {{ $i < 3 ? 'rank-' . ($i + 1) : '' }}">{{ $i + 1 }}</span>
+                <p class="font-semibold text-gray-800">{{ $courier->name }}</p>
+                <span class="text-sm text-gray-500">
+                    {{ $courier->deliveries }} {{ $courier->deliveries === 1 ? 'entrega' : 'entregas' }}
+                </span>
             </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
+                <div class="bg-gray-50 rounded-xl p-3">
+                    <p class="text-xs text-gray-500">Produtos</p>
+                    <p class="text-lg font-bold text-gray-800">{{ $money($courier->total - $courier->fees) }}</p>
+                </div>
+                <div class="bg-gray-50 rounded-xl p-3">
+                    <p class="text-xs text-gray-500">+ Taxas de entrega</p>
+                    <p class="text-lg font-bold text-gray-800">{{ $money($courier->fees) }}</p>
+                    <p class="text-xs text-gray-400">{{ $courier->charged }} com taxa, {{ $courier->deliveries - $courier->charged }} sem taxa</p>
+                </div>
+                <div class="rounded-xl p-3" style="background:#eef3fb">
+                    <p class="text-xs text-gray-500">= Total entregue</p>
+                    <p class="text-lg font-bold text-indigo-600">{{ $money($courier->total) }}</p>
+                </div>
+            </div>
+        </div>
+    @empty
+        <p class="text-gray-400 text-sm text-center py-6">Nenhuma entrega concluída no período.</p>
+    @endforelse
+</div>
+
+{{-- Formas de pagamento --}}
+<div class="bg-white rounded-2xl shadow-sm p-6">
+    <h3 class="font-semibold text-gray-800 mb-1">Formas de pagamento</h3>
+    <p class="text-xs text-gray-400 mb-4">Como os pedidos do período foram feitos (sem os cancelados).</p>
+
+    @php
+        $nomes = [
+            'dinheiro' => 'Dinheiro',
+            'pix' => 'Pix',
+            'credito' => 'Cartão de crédito',
+            'debito' => 'Cartão de débito',
+            'infinitepay' => 'InfinitePay (online)',
+        ];
+    @endphp
+
+    @forelse ($byPayment as $pay)
+        <div class="flex justify-between items-center border-b border-gray-100 py-2 text-sm">
+            <span class="text-gray-700">
+                {{ $nomes[$pay->payment_method] ?? 'Mesa / não informado' }}
+                <span class="text-xs text-gray-400">({{ $pay->orders }} {{ $pay->orders == 1 ? 'pedido' : 'pedidos' }})</span>
+            </span>
+            <span class="font-semibold text-gray-800">{{ $money($pay->revenue) }}</span>
+        </div>
+    @empty
+        <p class="text-gray-400 text-sm text-center py-6">Nenhuma venda no período.</p>
+    @endforelse
+</div>
 
             {{-- Vendas por atendente / caixa --}}
             <div class="bg-white rounded-2xl shadow-sm p-6">
@@ -419,7 +408,7 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {{-- Produtos mais vendidos --}}
                 <div class="bg-white rounded-2xl shadow-sm p-6">
                     <h3 class="font-semibold text-gray-800 mb-4">Produtos mais vendidos no período</h3>
@@ -463,8 +452,12 @@
                                     default => 'bg-gray-300',
                                 };
                                 [$ordIcone, $ordTipo] = $tipoDoPedido($order, true);
+                                $order->loadMissing('items.product', 'items.addons.productAddon', 'delivery.deliveryUser', 'waiter', 'table');
                             @endphp
-                            <div class="flex justify-between items-center text-sm border-b border-gray-100 pb-2 last:border-0">
+
+                            <div class="flex justify-between items-center text-sm border-b border-gray-100 pb-2 last:border-0"
+                                 onclick="document.getElementById('pedido-{{ $order->id }}').showModal()"
+                                 style="cursor:pointer" title="Ver detalhes">
                                 <div class="flex items-center gap-2">
                                     <span class="w-2 h-2 rounded-full shrink-0 {{ $statusDot }}"></span>
                                     <div>
@@ -480,9 +473,7 @@
                                     </div>
                                 </div>
                                 <div class="text-right">
-                                    <p class="font-semibold text-gray-800">
-                                        {{ $money($order->total) }}
-                                    </p>
+                                    <p class="font-semibold text-gray-800">{{ $money($order->total) }}</p>
                                     <span class="text-xs px-2 py-0.5 rounded-full
                                         @class([
                                             'bg-yellow-100 text-yellow-700' => $order->status === 'recebido',
@@ -495,6 +486,66 @@
                                     </span>
                                 </div>
                             </div>
+
+                            <dialog id="pedido-{{ $order->id }}" class="modal-pedido"
+                                    onclick="if (event.target === this) this.close()">
+                                <div style="padding:18px">
+                                    <div style="display:flex;justify-content:space-between">
+                                        <strong>Pedido #{{ $order->id }} — {{ $ordTipo }}</strong>
+                                        <button type="button" onclick="this.closest('dialog').close()" aria-label="Fechar">✕</button>
+                                    </div>
+                                    <p class="text-xs text-gray-400">{{ $order->created_at->format('d/m/Y H:i') }}</p>
+
+                                    <p style="margin-top:10px">
+                                        <strong>Status:</strong>
+                                        {{ match ($order->status) {
+                                            'recebido' => 'Recebido',
+                                            'em_preparo' => 'Em preparo',
+                                            'pronto' => $order->type === 'pickup' ? 'Pronto, aguardando retirada' : 'Pronto',
+                                            'saiu_para_entrega' => 'Saiu para entrega',
+                                            'entregue' => 'Entregue',
+                                            'cancelado' => 'Cancelado',
+                                            default => $order->status,
+                                        } }}
+                                    </p>
+
+                                    <p style="margin-top:10px"><strong>Cliente:</strong> {{ $order->customer_name ?: 'Não informado' }}</p>
+                                    @if ($order->customer_whatsapp)
+                                        <p><strong>WhatsApp:</strong> {{ $order->customer_whatsapp }}</p>
+                                    @endif
+                                    @if ($order->waiter)
+                                        <p><strong>Lançado por:</strong> {{ $order->waiter->name }}</p>
+                                    @endif
+
+                                    @if ($order->type === 'delivery')
+                                        <p><strong>Endereço:</strong> {{ $order->address }}, {{ $order->address_number }} - {{ $order->neighborhood }}</p>
+                                        @if ($order->complement)
+                                            <p><strong>Complemento:</strong> {{ $order->complement }}</p>
+                                        @endif
+                                        @if ($order->delivery?->deliveryUser)
+                                            <p><strong>Entregador:</strong> {{ $order->delivery->deliveryUser->name }}</p>
+                                        @endif
+                                    @endif
+
+                                    <p style="margin-top:12px"><strong>Itens</strong></p>
+                                    @foreach ($order->items as $item)
+                                        @php $adicionais = $item->addons->map(fn ($a) => $a->productAddon?->name)->filter()->implode(', '); @endphp
+                                        <div style="border-top:1px solid #eee;padding:6px 0">
+                                            <p>{{ $item->quantity }}x {{ $item->product?->name ?? 'Produto removido' }}</p>
+                                            @if ($adicionais)
+                                                <p class="text-xs text-gray-500">+ {{ $adicionais }}</p>
+                                            @endif
+                                            @if ($item->notes)
+                                                <p class="text-xs text-red-500">Obs: {{ $item->notes }}</p>
+                                            @endif
+                                        </div>
+                                    @endforeach
+
+                                    <p style="border-top:1px solid #eee;padding-top:8px;text-align:right">
+                                        <strong>Total: {{ $money($order->total) }}</strong>
+                                    </p>
+                                </div>
+                            </dialog>
                         @empty
                             <p class="text-gray-400 text-sm text-center py-6">Nenhum pedido no período.</p>
                         @endforelse
@@ -507,7 +558,6 @@
 
         </div>
     </div>
-
     <style>
         /* Troca o lilás/índigo do Tailwind pelo azul, sem precisar recompilar */
         :root{--brand:#1e408c;--brand-dark:#162f69;--brand-100:#dbe6f9;--brand-50:#eef3fb}
@@ -533,6 +583,8 @@
         .rank-1{background:#fef3c7;color:#92400e}
         .rank-2{background:#e5e7eb;color:#374151}
         .rank-3{background:#fde4cf;color:#9a3412}
+        .modal-pedido{margin:auto;width:360px;max-width:92vw;max-height:85vh;overflow-y:auto;border:0;border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+        .modal-pedido::backdrop{background:rgba(0,0,0,.5)}
     </style>
 
     @if ($dailySales->count() > 0)

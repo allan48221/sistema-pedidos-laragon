@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Lojista;
 
 use App\Http\Controllers\Controller;
+use App\Services\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class DeliveryFeeController extends Controller
@@ -48,7 +50,12 @@ class DeliveryFeeController extends Controller
             'zones.*.points' => ['required_if:zones.*.type,polygon', 'nullable', 'string'],
         ]);
 
-                $pickupAddress = "{$validated['address_street']}, {$validated['address_number']} - {$validated['address_district']}, {$validated['address_city']}";        
+        $pickupAddress = "{$validated['address_street']}, {$validated['address_number']} - {$validated['address_district']}, {$validated['address_city']}";
+
+        // Como estava antes de salvar (para os Logs)
+        $lojaAntes = $store->fresh();
+        $zonasAntes = $this->retratoZonas($store);
+
         DB::transaction(function () use ($store, $validated, $pickupAddress) {
             $store->update([
                 'latitude' => $validated['latitude'],
@@ -81,9 +88,7 @@ class DeliveryFeeController extends Controller
                     'radius_meters' => $isPolygon ? null : $zone['radius_meters'],
                     'center_latitude' => $isPolygon ? null : $zone['center_lat'],
                     'center_longitude' => $isPolygon ? null : $zone['center_lng'],
-                    // IMPORTANTE: manda o array já decodificado ($points), não a string bruta
-                    // ($zone['points']). O cast 'array' do model faz json_encode sozinho —
-                    // se mandarmos a string, ele encoda de novo e duplica o JSON.
+                    // manda o array já decodificado: o cast do model faz o json_encode
                     'points' => $isPolygon ? $points : null,
                     'fee' => $isFree ? 0 : $zone['fee'],
                     'free_shipping' => $isFree,
@@ -93,6 +98,63 @@ class DeliveryFeeController extends Controller
             }
         });
 
+        $lojaDepois = $store->fresh();
+        $zonasDepois = $this->retratoZonas($store);
+
+        if ($lojaAntes->pickup_address !== $lojaDepois->pickup_address) {
+            $de = $lojaAntes->pickup_address ?: 'vazio';
+
+            ActivityLogger::log('settings_updated', Str::limit("Endereço da loja: {$de} → {$lojaDepois->pickup_address}", 250));
+        }
+
+        if (
+            round((float) $lojaAntes->latitude, 5) !== round((float) $lojaDepois->latitude, 5) ||
+            round((float) $lojaAntes->longitude, 5) !== round((float) $lojaDepois->longitude, 5)
+        ) {
+            ActivityLogger::log('settings_updated', 'Alterou a localização da loja no mapa');
+        }
+
+        if ($zonasAntes !== $zonasDepois) {
+            ActivityLogger::log('settings_updated', Str::limit(
+                'Alterou as zonas de entrega. Antes: ' . $this->resumoZonas($zonasAntes)
+                . '. Agora: ' . $this->resumoZonas($zonasDepois),
+                250
+            ));
+        }
+
         return back()->with('success', 'Localização e zonas de entrega atualizadas com sucesso!');
+    }
+
+    // "Retrato" das zonas, para comparar antes e depois
+    private function retratoZonas($store): array
+    {
+        $num = fn ($v) => $v === null ? null : round((float) $v, 5);
+
+        return $store->deliveryZones()->orderBy('id')->get()->map(fn ($z) => [
+            'color' => $z->color,
+            'type' => $z->type,
+            'radius' => (int) $z->radius_meters,
+            'lat' => $num($z->center_latitude),
+            'lng' => $num($z->center_longitude),
+            'points' => array_map(fn ($p) => [$num($p[0]), $num($p[1])], $z->points ?? []),
+            'fee' => (float) $z->fee,
+            'free' => (bool) $z->free_shipping,
+            'min' => (int) $z->estimated_time_min,
+            'max' => (int) $z->estimated_time_max,
+        ])->all();
+    }
+
+    private function resumoZonas(array $zonas): string
+    {
+        if (empty($zonas)) {
+            return 'nenhuma zona';
+        }
+
+        $taxas = array_map(
+            fn ($z) => $z['free'] ? 'grátis' : 'R$ ' . number_format($z['fee'], 2, ',', '.'),
+            $zonas
+        );
+
+        return count($zonas) . ' zona(s) (' . implode(', ', $taxas) . ')';
     }
 }

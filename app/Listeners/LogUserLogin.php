@@ -4,6 +4,7 @@ namespace App\Listeners;
 
 use App\Models\ActivityLog;
 use Illuminate\Auth\Events\Login;
+use Illuminate\Support\Facades\Cache;
 
 class LogUserLogin
 {
@@ -29,6 +30,11 @@ class LogUserLogin
         ];
 
         $papel = $papeis[$user->role] ?? ucfirst((string) $user->role);
+
+                // Ignora logins repetidos do mesmo usuário dentro de 1 minuto
+        if (! Cache::add("login-log:{$user->id}", true, now()->addMinute())) {
+            return;
+        }
 
         try {
             ActivityLog::create([

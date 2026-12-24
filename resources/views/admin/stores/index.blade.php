@@ -49,6 +49,14 @@
                                     </form>
                                 </td>
                                 <td class="px-4 py-3 text-right space-x-2">
+                                    <form action="{{ route('admin.stores.warning', $store) }}" method="POST" class="inline">
+                                        @csrf
+                                        @method('PATCH')
+                                        <button type="submit" style="color:#b45309">
+                                            {{ $store->diasAvisoPagamento() ? 'Cancelar aviso (' . $store->diasAvisoPagamento() . ')' : 'Enviar aviso' }}
+                                        </button>
+                                    </form>
+
                                     <a href="{{ route('admin.stores.edit', $store) }}"
                                        class="text-indigo-600 hover:underline">Editar</a>
                                 </td>

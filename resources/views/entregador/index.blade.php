@@ -146,9 +146,28 @@
                             <h2 class="font-extrabold text-gray-900 text-base leading-tight">
                                 {{ $order->customer_name }}
                             </h2>
-                            <p class="flex items-center gap-1 text-xs text-gray-500 mt-1">
-                                {!! $icon('phone', 'w-3 h-3') !!} {{ $order->customer_whatsapp }}
-                            </p>
+                            @php
+    // Deixa só os números e coloca o 55 (Brasil) se faltar
+    $whats = preg_replace('/\D/', '', (string) $order->customer_whatsapp);
+    if (strlen($whats) === 10 || strlen($whats) === 11) {
+        $whats = '55' . $whats;
+    }
+@endphp
+
+<div class="flex items-center flex-wrap gap-2 mt-1">
+    <p class="flex items-center gap-1 text-xs text-gray-500">
+        {!! $icon('phone', 'w-3 h-3') !!} {{ $order->customer_whatsapp }}
+    </p>
+
+    @if ($whats)
+        <a href="https://wa.me/{{ $whats }}?text={{ rawurlencode('Olá, ' . $order->customer_name . '! Sou o entregador do seu pedido #' . $order->id . '.') }}"
+           target="_blank" rel="noopener"
+           style="background:#25d366;color:#fff"
+           class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold">
+            {!! $icon('chat', 'w-3.5 h-3.5') !!} Falar no WhatsApp
+        </a>
+    @endif
+</div>
                         </div>
                         <span class="text-[#1e408c] font-extrabold text-xl">
                             R$ {{ number_format($order->total, 2, ',', '.') }}
@@ -478,11 +497,13 @@
                     messagesBox.scrollTop = messagesBox.scrollHeight;
                 });
 
-            window.Echo.channel('order.' + orderId + '.chat')
-                .listen('.chat.message', function (e) {
-                    renderMessage(e);
-                    messagesBox.scrollTop = messagesBox.scrollHeight;
-                });
+            document.addEventListener('DOMContentLoaded', function () {
+    window.Echo?.channel('order.' + orderId + '.chat')
+        .listen('.chat.message', function (e) {
+            renderMessage(e);
+            messagesBox.scrollTop = messagesBox.scrollHeight;
+        });
+});
 
             function send() {
                 const message = input.value.trim();
@@ -505,6 +526,43 @@
             });
         });
     </script>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // "Retrato" da lista: entregas na tela e quais já foram iniciadas
+    const retrato = (doc) => [
+        ...[...doc.querySelectorAll('.delivery-checkbox')].map(el => el.value),
+        ...[...doc.querySelectorAll('.location-tracker')].map(el => 'rota' + el.dataset.deliveryId),
+    ].join(',');
+
+    const atual = retrato(document);
+
+    // Não recarrega enquanto o entregador está no meio de algo
+    const ocupado = () =>
+        !document.getElementById('delete-modal').classList.contains('hidden') ||
+        document.querySelector('.delivery-checkbox:checked') ||
+        [...document.querySelectorAll('.chat-input')].some(i => i.value || i === document.activeElement);
+
+    const conferir = async () => {
+        if (document.hidden || ocupado()) return;
+
+        const resposta = await fetch(location.href, { cache: 'no-store' });
+        if (!resposta.ok) return;
+
+        const novo = new DOMParser().parseFromString(await resposta.text(), 'text/html');
+
+        if (retrato(novo) !== atual && !ocupado()) location.reload();
+    };
+
+    // Ao vivo, pelo mesmo canal do painel
+    window.Echo?.channel('store.{{ auth()->user()->store->id }}.orders')
+        .listen('.order.updated', () => setTimeout(conferir, 600));
+
+    // Reserva: confere a cada 15 segundos, caso algum evento não chegue
+    setInterval(conferir, 15000);
+    document.addEventListener('visibilitychange', conferir);
+});
+</script>
 
 </body>
 </html>

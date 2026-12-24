@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Lojista;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -42,12 +43,14 @@ class TeamController extends Controller
             'role' => ['required', Rule::in(self::ROLES)],
         ]);
 
-        $store->users()->create([
+        $member = $store->users()->create([
             'name' => $validated['name'],
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
             'role' => $validated['role'],
         ]);
+
+        ActivityLogger::log('team_created', "Adicionou {$member->name} à equipe como " . ucfirst($member->role));
 
         return redirect()->route('lojista.team.index')
             ->with('success', 'Membro da equipe adicionado com sucesso!');
@@ -77,7 +80,28 @@ class TeamController extends Controller
             unset($validated['password']);
         }
 
+        $antes = $user->only(['name', 'email', 'role']);
+
         $user->update($validated);
+
+        $mudancas = [];
+
+        if ($user->wasChanged('name')) {
+            $mudancas[] = "nome: {$antes['name']} → {$user->name}";
+        }
+        if ($user->wasChanged('email')) {
+            $mudancas[] = "e-mail: {$antes['email']} → {$user->email}";
+        }
+        if ($user->wasChanged('role')) {
+            $mudancas[] = 'função: ' . ucfirst($antes['role']) . ' → ' . ucfirst($user->role);
+        }
+        if ($user->wasChanged('password')) {
+            $mudancas[] = 'senha alterada';
+        }
+
+        if ($mudancas) {
+            ActivityLogger::log('team_updated', "Editou {$antes['name']} (" . implode('; ', $mudancas) . ')');
+        }
 
         return redirect()->route('lojista.team.index')
             ->with('success', 'Membro da equipe atualizado com sucesso!');
@@ -92,7 +116,12 @@ class TeamController extends Controller
             return back()->with('error', 'Este entregador possui entregas em andamento e não pode ser removido agora.');
         }
 
+        $nome = $user->name;
+        $funcao = ucfirst($user->role);
+
         $user->delete();
+
+        ActivityLogger::log('team_deleted', "Removeu {$nome} ({$funcao}) da equipe");
 
         return redirect()->route('lojista.team.index')
             ->with('success', 'Membro da equipe removido com sucesso!');

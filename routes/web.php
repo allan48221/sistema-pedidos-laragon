@@ -47,8 +47,15 @@ Route::middleware(['auth', \App\Http\Middleware\EnsureStoreIsActive::class])->gr
         Route::get('backups/{arquivo}/download', [\App\Http\Controllers\Admin\BackupController::class, 'download'])->where('arquivo', '[A-Za-z0-9._-]+')->name('backups.download');
         Route::post('backups/{arquivo}/restore', [\App\Http\Controllers\Admin\BackupController::class, 'restore'])->where('arquivo', '[A-Za-z0-9._-]+')->name('backups.restore');
         Route::delete('backups/{arquivo}', [\App\Http\Controllers\Admin\BackupController::class, 'destroy'])->where('arquivo', '[A-Za-z0-9._-]+')->name('backups.destroy');
-                Route::post('backups/upload', [\App\Http\Controllers\Admin\BackupController::class, 'uploadParte'])->name('backups.upload');
-    });
+        Route::post('backups/upload', [\App\Http\Controllers\Admin\BackupController::class, 'uploadParte'])->name('backups.upload');
+        Route::patch('lojas/{store}/aviso', function (\App\Models\Store $store) {
+        $store->forceFill([
+        'payment_warning_started_at' => $store->diasAvisoPagamento() ? null : now(),
+        ])->save();
+
+         return back();
+         })->name('stores.warning');
+         });
 
     // Painel de impressoras (só o lojista)
     Route::middleware('role:lojista')->group(function () {
@@ -168,3 +175,9 @@ Route::get('/geocode/reverse', [\App\Http\Controllers\Public\GeocodeController::
 Route::post('/webhook/infinitepay', [\App\Http\Controllers\Public\InfinitePayWebhookController::class, 'handle'])->name('public.infinitepay.webhook');
 // Cardápio público — SEMPRE por último no arquivo
 Route::get('/{slug}', [MenuController::class, 'show'])->name('public.menu');
+Route::get('/pedido/{order}/situacao', function (\App\Models\Order $order) {
+    return response()->json([
+        'status' => $order->status,
+        'aguardando' => $order->payment_method === 'infinitepay' && !$order->payment_status,
+    ]);
+});

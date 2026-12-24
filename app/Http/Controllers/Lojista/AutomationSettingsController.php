@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use App\Services\ActivityLogger;
 
 class AutomationSettingsController extends Controller
 {
@@ -72,8 +73,41 @@ class AutomationSettingsController extends Controller
             $data['dine_in_estimated_time_min'] = $validated['dine_in_estimated_time_min'] ?? null;
             $data['dine_in_estimated_time_max'] = $validated['dine_in_estimated_time_max'] ?? null;
         }
-
+        $antes = auth()->user()->store->fresh()->getAttributes();
         $store->update($data);
+        
+        $depois = auth()->user()->store->fresh()->getAttributes();
+
+$liga = fn ($v) => $v ? 'Ativado' : 'Desativado';
+$texto = fn ($v) => ($v === null || $v === '') ? 'vazio' : $v;
+
+$campos = [
+    'auto_accept_local'            => ['Auto-aceitar pedido local', $liga],
+    'auto_accept_delivery'         => ['Auto-aceitar delivery', $liga],
+    'auto_accept_pickup'           => ['Auto-aceitar retirada', $liga],
+    'auto_accept_pix'              => ['Auto-aceitar Pix', $liga],
+    'require_pix_proof'            => ['Exigir comprovante do Pix', $liga],
+    'payment_gateway'              => ['Forma de recebimento', $texto],
+    'infinitepay_handle'           => ['InfiniteTag', $texto],
+    'accept_cash_on_delivery'      => ['Dinheiro na entrega/retirada', $liga],
+    'auto_ready_enabled'           => ['Auto-avançar para Pronto', $liga],
+    'auto_ready_minutes_local'     => ['Minutos até Pronto (local)', $texto],
+    'auto_ready_minutes_delivery'  => ['Minutos até Pronto (delivery)', $texto],
+    'auto_assign_delivery_enabled' => ['Auto-atribuir entregador', $liga],
+    'pickup_time_min'              => ['Retirada: tempo mínimo', $texto],
+    'pickup_time_max'              => ['Retirada: tempo máximo', $texto],
+    'stalled_alert_minutes'        => ['Alerta de pedido parado (min)', $texto],
+];
+
+foreach ($campos as $campo => [$nome, $formatar]) {
+    $de = $formatar($antes[$campo] ?? null);
+    $para = $formatar($depois[$campo] ?? null);
+
+    if ((string) $de !== (string) $para) {
+        ActivityLogger::log('settings_updated', "{$nome}: {$de} → {$para}");
+    }
+}
+
 
         return back()->with('success', 'Configurações de automação salvas com sucesso!');
     }

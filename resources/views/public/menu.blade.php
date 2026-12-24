@@ -74,11 +74,16 @@
                 transition: none;
                 will-change: transform, height;
             }
-            .kb-open .checkout-summary { display: none; }
+            #checkout-form { min-height: 0; overscroll-behavior: contain; }
         }
         @media (min-width: 640px) {
             .checkout-overlay { bottom: 0; }
         }
+
+        .chama-gps { animation: pulsar 1.4s ease-in-out infinite; }
+.seta-gps { animation: quicar 1s ease-in-out infinite; }
+@keyframes pulsar { 50% { transform: scale(1.04); } }
+@keyframes quicar { 50% { transform: translateY(4px); } }
     </style>
 </head>
 <body class="min-h-screen" style="{{ $store->background_css }} background-repeat: no-repeat; background-size: 100% 100%;">
@@ -89,68 +94,38 @@
         x-init="@if ($errors->any()) cartOpen = true; checkoutStep = {{ $errors->has('delivery_latitude') ? 3 : 1 }}; maxStepReached = 4; @endif">
 
                {{-- Cabeçalho da loja --}}
-     <header class="bg-white shadow-sm">
+    <header class="bg-white shadow-sm">
     @if ($store->cover_url)
-        {{-- COM CAPA --}}
-        <div class="h-36 sm:h-52 w-full relative overflow-hidden" style="background: #e5e7eb;">
+        <div class="h-36 sm:h-52 w-full relative overflow-hidden" style="background:#e5e7eb;">
             <img src="{{ $store->cover_url }}" alt="" class="absolute inset-0 w-full h-full object-cover">
         </div>
-
-        <div class="max-w-3xl mx-auto px-4 pb-4 -mt-10 relative flex items-start justify-between gap-4">
-            <div class="flex items-start gap-3">
-                @if ($store->logo)
-                    <img src="{{ Storage::url($store->logo) }}"
-                         class="w-20 h-20 rounded-full object-cover ring-4 ring-white bg-white shadow flex-shrink-0">
-                @else
-                    <div class="w-20 h-20 rounded-full bg-indigo-100 ring-4 ring-white flex items-center justify-center shadow flex-shrink-0">
-                        <svg class="w-9 h-9 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21" />
-                        </svg>
-                    </div>
-                @endif
-                <div style="padding-top: 60px;">
-                    <h1 class="text-xl font-bold text-gray-800 leading-tight">{{ $store->name }}</h1>
-                    @if ($store->phone)
-                        <p class="text-sm text-gray-500">{{ $store->phone }}</p>
-                    @endif
-                </div>
-            </div>
-
-            <button @click="$dispatch('open-order-history')"
-                style="margin-top: 60px; font-size: 13px; padding: 9px 17px;"
-                class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-xl whitespace-nowrap">
-                Meus pedidos
-            </button>
-        </div>
-    @else
-        {{-- SEM CAPA: cabeçalho compacto --}}
-        <div class="max-w-3xl mx-auto px-4 py-5 flex items-center justify-between gap-4">
-            <div class="flex items-center gap-3">
-                @if ($store->logo)
-                    <img src="{{ Storage::url($store->logo) }}"
-                         class="w-20 h-20 rounded-full object-cover border shadow-sm flex-shrink-0">
-                @else
-                    <div class="w-20 h-20 rounded-full bg-indigo-100 flex items-center justify-center flex-shrink-0">
-                        <svg class="w-9 h-9 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21" />
-                        </svg>
-                    </div>
-                @endif
-                <div>
-                    <h1 class="text-xl font-bold text-gray-800 leading-tight">{{ $store->name }}</h1>
-                    @if ($store->phone)
-                        <p class="text-sm text-gray-500">{{ $store->phone }}</p>
-                    @endif
-                </div>
-            </div>
-
-            <button @click="$dispatch('open-order-history')"
-                style="font-size: 13px; padding: 9px 17px;"
-                class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-xl whitespace-nowrap">
-                Meus pedidos
-            </button>
-        </div>
     @endif
+
+    <div class="max-w-3xl mx-auto px-4 relative flex items-start gap-3 {{ $store->cover_url ? 'pb-3 -mt-10' : 'pt-4 pb-3' }}">
+        @if ($store->logo)
+            <img src="{{ Storage::url($store->logo) }}" alt=""
+                 class="w-20 h-20 rounded-full object-cover ring-4 ring-white bg-white shadow flex-shrink-0">
+        @else
+            <div class="w-20 h-20 rounded-full bg-indigo-100 ring-4 ring-white shadow flex items-center justify-center text-3xl flex-shrink-0">🍽️</div>
+        @endif
+
+       <div class="flex-1 min-w-0" style="padding-top: {{ $store->cover_url ? '54px' : '12px' }};">
+            <h1 class="text-lg font-bold text-gray-800 leading-tight break-words">{{ $store->name }}</h1>
+
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin-top:10px;">
+    <p class="text-gray-500 whitespace-nowrap" style="font-size:13px;">{{ $store->phone }}</p>
+
+    <button type="button" @click="$dispatch('open-order-history')"
+        style="display:inline-flex;align-items:center;gap:5px;margin-left:auto;font-size:12px;padding:7px 11px;border-radius:999px;box-shadow:0 3px 8px rgba(0,0,0,.2);white-space:nowrap;"
+        class="bg-indigo-600 font-bold">
+        <svg style="width:14px;height:14px" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6M7 3h10a2 2 0 012 2v16l-3-2-2 2-2-2-2 2-2-2-3 2V5a2 2 0 012-2zm2 5h6" />
+        </svg>
+        Meus pedidos
+    </button>
+</div>
+        </div>
+    </div>
 </header>
 @unless ($store->isOpenNow())
     <div class="bg-red-50 border-b border-red-200 text-red-700 text-sm text-center py-2 px-4 flex items-center justify-center gap-2">
@@ -242,7 +217,7 @@
              class="fixed bottom-0 left-0 right-0 p-4 bg-white border-t shadow-lg">
             <div class="max-w-3xl mx-auto">
                 <button @click="cartOpen = true"
-                   class="w-full bg-indigo-600 text-white py-2 rounded-lg font-semibold flex justify-between px-3 text-sm"
+                   class="w-full bg-indigo-600 text-white py-2 rounded-lg font-semibold flex justify-between px-3 text-sm">
                     <span x-text="cartCount() + ' item(ns) no carrinho'"></span>
                     <span x-text="'R$ ' + cartTotal().toFixed(2).replace('.', ',')"></span>
                 </button>
@@ -423,7 +398,7 @@
                         <h3 class="text-base font-bold text-gray-800">Seu pedido</h3>
                         <button @click="cartOpen = false" class="text-gray-400 hover:text-gray-600 text-lg leading-none">✕</button>
                     </div>
-                    <div class="space-y-1.5 max-h-20 overflow-y-auto pr-1">
+                  <div x-show="currentStepKey() !== 'endereco'" class="space-y-1.5 max-h-20 overflow-y-auto pr-1">
                         <template x-for="(item, index) in items" :key="index">
                             <div class="flex justify-between items-start text-xs">
                                 <div>
@@ -554,17 +529,16 @@
                                 {{-- Etapa: Endereço (só aparece na entrega) --}}
 <template x-if="orderType === 'delivery'">
 <div x-show="currentStepKey() === 'endereco'" class="space-y-2.5">
+   <div>
+    
     <button type="button" @click="useMyLocation()" :disabled="locatingGPS"
-        class="w-full flex items-center justify-center gap-2 border-2 border-indigo-100 text-indigo-600 py-2 rounded-lg text-xs font-semibold hover:bg-indigo-50 transition disabled:opacity-50">
-        <span x-show="!locatingGPS" class="inline-flex items-center gap-2">
-            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
-                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
-            </svg>
-            Usar minha localização atual
-        </span>
+        :class="{ 'chama-gps': !deliveryLat && !locatingGPS }"
+        class="w-full flex flex-col items-center justify-center bg-indigo-600 text-white py-3 rounded-xl font-bold text-sm disabled:opacity-50">
+        <span x-show="!locatingGPS"> Usar minha localização</span>
+        <span x-show="!locatingGPS" class="text-[11px] font-normal">Preenche o endereço, depois confira o número</span>
         <span x-show="locatingGPS">Localizando...</span>
     </button>
+</div>
     <template x-if="gpsError">
         <p class="text-[11px] text-red-500 text-center" x-text="gpsError"></p>
     </template>
@@ -577,9 +551,14 @@
 
     <div class="relative">
         <label class="text-xs font-semibold text-gray-700">Endereço</label>
-        <input type="text" name="address" x-model="addressQuery" @input="searchAddress()" required
-            autocomplete="off" placeholder="Rua, número, bairro..."
-            class="mt-1 w-full rounded-lg border-gray-200 shadow-sm text-sm py-2 px-3 focus:border-indigo-500 focus:ring-indigo-500">
+       <div class="mt-1" style="position:relative">
+    <input type="text" name="address" x-ref="addressInput" x-model="addressQuery" @input="searchAddress()" required
+        autocomplete="off" placeholder="Digite o nome da rua" style="padding-right:40px"
+        class="w-full rounded-lg border-gray-200 shadow-sm text-sm py-2 px-3 focus:border-indigo-500 focus:ring-indigo-500">
+    <button type="button" x-show="addressQuery" @mousedown.prevent aria-label="Apagar endereço"
+        @click="addressQuery = ''; addressNumber = ''; neighborhood = ''; addressBase = ''; searchAddress(); $refs.addressInput.focus()"
+        style="position:absolute;right:4px;top:50%;transform:translateY(-50%);width:32px;height:32px;color:#6b7280">✕</button>
+</div>
 
         <div x-show="addressSuggestions.length > 0" x-cloak
              class="absolute z-20 bg-white border border-gray-100 rounded-lg shadow-lg w-full mt-1 max-h-44 overflow-y-auto">
@@ -655,8 +634,9 @@
         <div x-show="addressDetailsOpen" x-cloak class="grid grid-cols-2 gap-2 mt-2">
             <div>
                 <label class="text-[11px] font-medium text-gray-500">Número</label>
-                <input type="text" name="address_number" x-model="addressNumber" required
-                    class="mt-0.5 w-full rounded-lg border-gray-200 shadow-sm text-sm py-1.5 px-3">
+                <input type="text" name="address_number" x-model="addressNumber" x-ref="numberInput" inputmode="numeric" required
+    @input="atualizarEndereco($event.target.value)"
+    class="mt-0.5 w-full rounded-lg border-gray-200 shadow-sm text-sm py-1.5 px-3">
             </div>
             <div>
                 <label class="text-[11px] font-medium text-gray-500">Bairro</label>
@@ -817,6 +797,10 @@
         <span x-text="'R$ ' + (cartTotal() + deliveryFee()).toFixed(2).replace('.', ',')"></span>
     </div>
 
+     <p x-show="abaixoDoMinimo()" x-cloak class="text-[11px] text-red-600 mb-2">
+    Para pagar online, o pedido precisa ser de no mínimo R$ 1,00.
+</p>
+
     <div class="flex gap-2">
         <button type="button" x-show="checkoutStep > 1" @click="prevStep()"
             class="px-4 py-2 rounded-lg border border-gray-200 text-gray-600 font-semibold text-xs">
@@ -840,39 +824,60 @@
 
             </div>
         </div>
-               {{-- Modal: histórico de pedidos --}}
-        <div x-show="orderHistoryOpen" x-cloak
-             class="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center z-50"
-             @click.self="orderHistoryOpen = false">
-            <div class="bg-white rounded-t-2xl sm:rounded-2xl w-full sm:max-w-md p-5 max-h-[80vh] overflow-y-auto">
-                <h3 class="text-base font-bold text-gray-800 mb-3">Meus pedidos</h3>
+            {{-- Modal: histórico de pedidos --}}
+<div x-show="orderHistoryOpen" x-cloak
+     class="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center z-50"
+     @click.self="orderHistoryOpen = false">
+    <div class="w-full sm:max-w-md flex flex-col" style="background:#f3f4f6;border-radius:24px 24px 0 0;max-height:85vh;overflow:hidden">
 
-                <div class="space-y-2.5">
-                    <template x-for="order in orderHistory" :key="order.id">
-                        <a :href="'/pedido/' + order.id + '/acompanhar'"
-                           class="block border rounded-lg p-2.5 hover:bg-gray-50 transition">
-                            <div class="flex justify-between items-center">
-                                <span class="font-semibold text-gray-800 text-sm" x-text="'Pedido #' + order.id"></span>
-                                <span class="text-indigo-600 font-bold text-xs"
-                                      x-text="'R$ ' + order.total.toFixed(2).replace('.', ',')"></span>
-                            </div>
-                            <p class="text-[11px] text-gray-400 mt-0.5" x-text="order.date"></p>
-                        </a>
-                    </template>
-
-                    <template x-if="orderHistory.length === 0">
-                        <p class="text-gray-400 text-xs text-center py-5">Nenhum pedido encontrado.</p>
-                    </template>
-                </div>
-
-                <button @click="orderHistoryOpen = false"
-                    class="w-full mt-3 border border-gray-300 text-gray-600 py-1.5 rounded-lg text-xs">
-                    Fechar
-                </button>
+        <div class="bg-indigo-600" style="display:flex;justify-content:space-between;align-items:center;padding:18px 20px">
+            <div>
+                <h3 style="font-size:18px;font-weight:800">Meus pedidos</h3>
+                <p style="font-size:12px;opacity:.85" x-text="orderHistory.length + (orderHistory.length === 1 ? ' pedido' : ' pedidos')"></p>
             </div>
+            <button type="button" @click="orderHistoryOpen = false" aria-label="Fechar"
+                style="width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.2)">✕</button>
         </div>
 
+        <div style="overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:12px">
+            <template x-for="order in [...orderHistory].sort((a, b) => b.id - a.id)" :key="order.id">
+                <a :href="'/pedido/' + order.id + '/acompanhar'"
+                   x-data="{ s: '', ag: false }"
+                   x-effect="if (orderHistoryOpen) fetch('/pedido/' + order.id + '/situacao', { cache: 'no-store' })
+                        .then(r => r.ok ? r.json() : null)
+                        .then(d => { if (d) { s = d.status; ag = d.aguardando } })
+                        .catch(() => {})"
+                   style="display:block;flex:none;background:#fff;border-radius:18px;padding:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)">
+
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+                        <div>
+                            <p style="font-size:16px;font-weight:800;color:#111827" x-text="'Pedido #' + order.id"></p>
+                            <p style="font-size:12px;color:#6b7280" x-text="order.date"></p>
+                        </div>
+                        <span x-show="s" style="font-size:11px;font-weight:800;padding:5px 10px;border-radius:99px;white-space:nowrap"
+                            :style="{
+                                background: s === 'cancelado' ? '#fee2e2' : s === 'entregue' ? '#d1fae5' : '#fef3c7',
+                                color: s === 'cancelado' ? '#991b1b' : s === 'entregue' ? '#065f46' : '#92400e'
+                            }"
+                            x-text="(ag && s === 'recebido') ? 'Aguardando pagamento' : ({ recebido: 'Recebido', em_preparo: 'Em preparo', pronto: 'Pronto', saiu_para_entrega: 'Saiu para entrega', entregue: 'Entregue', cancelado: 'Cancelado' }[s] || s)"></span>
+                    </div>
+
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:12px;border-top:1px dashed #e5e7eb">
+                        <span style="font-size:18px;font-weight:800;color:#111827" x-text="'R$ ' + Number(order.total).toFixed(2).replace('.', ',')"></span>
+                        <span class="bg-indigo-600" style="font-size:12px;font-weight:700;padding:8px 14px;border-radius:99px"
+                            x-text="['entregue', 'cancelado'].includes(s) ? 'Ver detalhes ›' : 'Acompanhar ›'"></span>
+                    </div>
+                </a>
+            </template>
+
+            <div x-show="orderHistory.length === 0" style="text-align:center;padding:36px 10px;color:#6b7280">
+                <p style="font-size:40px">🧾</p>
+                <p style="font-weight:800;color:#111827">Nenhum pedido ainda</p>
+                <p style="font-size:13px">Seus pedidos vão aparecer aqui.</p>
+            </div>
+        </div>
     </div>
+</div>
 
         @php
         $storeZonesForJs = $store->deliveryZones->map(fn ($z) => [
@@ -1093,11 +1098,17 @@ nextStep() {
     this.maxStepReached = Math.max(this.maxStepReached, this.checkoutStep);
 },
 
+    abaixoDoMinimo() {
+    return this.paymentMethod === 'infinitepay'
+        && Math.round((this.cartTotal() + this.deliveryFee()) * 100) < 100;
+},
+
 canSubmit() {
     if (this.orderType === '') return false;
     if (this.orderType === 'delivery' && this.complement.trim().length === 0) return false;
     if (this.paymentMethod === '') return false;
     if (this.paymentMethod === 'pix' && this.requirePixProof && !this.proofPreview) return false;
+    if (this.abaixoDoMinimo()) return false;
     return true;
 },
 
@@ -1146,24 +1157,54 @@ canSubmit() {
                 },
 
                 // Endereço: busca com autocomplete
-                searchAddress() {
-                    clearTimeout(this.addressSearchTimeout);
-                    this.deliveryFeeInfo = null;
-                    this.deliveryLat = '';
-                    this.deliveryLng = '';
+           addressBase: '',
 
-                    if (this.addressQuery.length < 4) {
-                        this.addressSuggestions = [];
-                        return;
-                    }
+// endereço sem o número: "Rua X, 10 - Bairro" vira "Rua X - Bairro"
+semNumero(texto) {
+    return texto.replace(/,\s*\d{0,5}(?=\s*(-|$))/, '').replace(/\s+/g, ' ').trim();
+},
 
-                    this.addressSearchTimeout = setTimeout(() => {
-                        fetch(`/geocode/autocomplete?q=${encodeURIComponent(this.addressQuery)}`)
-                            .then(res => res.json())
-                            .then(data => { this.addressSuggestions = data; })
-                            .catch(() => { this.addressSuggestions = []; });
-                    }, 400);
-                },
+// mudou o número embaixo: atualiza o endereço em cima
+atualizarEndereco(numero) {
+    const base = this.semNumero(this.addressQuery);
+    if (!base) return;
+    const [rua, ...resto] = base.split(' - ');
+    this.addressQuery = [numero ? rua + ', ' + numero : rua, ...resto].join(' - ');
+},
+
+searchAddress() {
+    clearTimeout(this.addressSearchTimeout);
+    this.addressController?.abort();
+
+    // mudou só o número em cima: atualiza embaixo e não busca de novo
+    if (this.addressBase && this.semNumero(this.addressQuery) === this.addressBase) {
+        this.addressNumber = this.addressQuery.match(/,\s*(\d{1,5})(?=\s*(-|$))/)?.[1] || '';
+        this.addressSuggestions = [];
+        return;
+    }
+
+    this.addressSearchTimeout = setTimeout(() => {
+        this.addressBase = '';
+        this.deliveryFeeInfo = null;
+        this.deliveryLat = '';
+        this.deliveryLng = '';
+
+        const q = this.addressQuery.trim();
+
+        if (q.length < 3) {
+            this.addressSuggestions = [];
+            return;
+        }
+
+        this.addressController = new AbortController();
+        const params = new URLSearchParams({ q, lat: this.storeLat ?? '', lon: this.storeLng ?? '' });
+
+        fetch('/geocode/autocomplete?' + params, { signal: this.addressController.signal })
+            .then(res => res.ok ? res.json() : [])
+            .then(data => { this.addressSuggestions = data; })
+            .catch(() => {});
+    }, 500);
+},
 
                 selectAddress(suggestion) {
                     this.addressSuggestions = [];
@@ -1202,26 +1243,29 @@ canSubmit() {
 
                 // Usado tanto pela busca quanto pelo GPS: preenche endereço + número + bairro automaticamente
                 applyAddressResult(result) {
-                    this.addressQuery = result.short_name || result.display_name;
-                    this.deliveryLat = result.lat;
-                    this.deliveryLng = result.lon;
+    this.addressQuery = result.short_name || result.display_name;
+    this.deliveryLat = result.lat;
+    this.deliveryLng = result.lon;
 
-                    const addr = result.address || {};
-                    this.addressNumber = addr.house_number || this.addressNumber;
-                    this.neighborhood = addr.suburb || addr.neighbourhood || addr.city_district || this.neighborhood;
-                    this.postalCode = addr.postcode || this.postalCode;
+    const addr = result.address || {};
+    this.addressNumber = addr.house_number || '';
+    this.neighborhood = addr.suburb || addr.neighbourhood || addr.city_district || '';
+    this.postalCode = addr.postcode || '';
+    this.addressBase = this.semNumero(this.addressQuery);
+    this.atualizarEndereco(this.addressNumber);
 
-                    // Sempre abre os detalhes depois de confirmar a localização,
-                    // pra dar chance do cliente preencher o complemento (isso o GPS/busca nunca traz)
-                    this.addressDetailsOpen = true;
+    // abre os detalhes para o cliente conferir
+    this.addressDetailsOpen = true;
 
-                    this.calculateFee();
+    this.calculateFee();
 
-                    // Foca no campo de complemento depois do DOM atualizar
-                    this.$nextTick(() => {
-                        if (this.$refs.complementInput) this.$refs.complementInput.focus();
-                    });
-                },
+      // mostra o formulário do começo, sem abrir o teclado
+this.$nextTick(() => {
+    document.activeElement?.blur();
+    const form = document.getElementById('checkout-form');
+    if (form) form.scrollTop = 0;
+});
+},
 
                 calculateFee() {
                     if (!this.storeLat || !this.deliveryLat) return;
@@ -1353,6 +1397,73 @@ canSubmit() {
             });
         })();
     </script>
+
+
+
+<script>
+    (function () {
+        function mostrarCampo() {
+            const campo = document.activeElement;
+            const form = document.getElementById('checkout-form');
+            if (!form || !campo || !form.contains(campo)) return;
+            if (!campo.matches('input, textarea')) return;
+
+            // deixa o campo perto do topo da área visível
+            form.scrollTop += campo.getBoundingClientRect().top
+                            - form.getBoundingClientRect().top - 40;
+        }
+
+        // espera o teclado terminar de subir
+        document.addEventListener('focusin', () => setTimeout(mostrarCampo, 350));
+    })();
+</script>
+
+
+
+<div id="aviso-pedido" style="display:none;position:fixed;left:12px;right:12px;bottom:80px;z-index:40;max-width:420px;margin:0 auto;background:#fff;border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:14px">
+    <button type="button" id="aviso-fechar" aria-label="Fechar" style="position:absolute;top:6px;right:10px;color:#6b7280">✕</button>
+    <p style="font-weight:800;font-size:14px;color:#111827">Você tem um pedido</p>
+    <p id="aviso-status" style="font-size:13px;color:#4b5563;margin:2px 0 10px"></p>
+    <a id="aviso-link" class="bg-indigo-600 chama-gps" style="display:block;text-align:center;border-radius:10px;padding:9px;font-weight:700;font-size:13px">Acompanhar pedido</a>
+</div>
+
+<script>
+window.addEventListener('load', () => {
+    const textos = {
+        recebido: 'Recebido pela loja',
+        em_preparo: 'Em preparo',
+        pronto: 'Pronto',
+        saiu_para_entrega: 'Saiu para entrega',
+    };
+    const aviso = document.getElementById('aviso-pedido');
+    let fechado = null;
+
+    async function verificar() {
+        const pedidos = window.getOrderHistory?.(@js($store->slug)) || [];
+        const recentes = [...pedidos].sort((a, b) => b.id - a.id).slice(0, 3);
+
+        for (const pedido of recentes) {
+            const r = await fetch(`/pedido/${pedido.id}/situacao`, { cache: 'no-store' }).catch(() => null);
+            if (!r || !r.ok) continue;
+
+            const dados = await r.json();
+            if (!textos[dados.status] || pedido.id === fechado) continue;
+
+            document.getElementById('aviso-status').textContent =
+                `Pedido #${pedido.id}: ${dados.aguardando ? 'Aguardando pagamento' : textos[dados.status]}`;
+            document.getElementById('aviso-link').href = `/pedido/${pedido.id}/acompanhar`;
+            document.getElementById('aviso-fechar').onclick = () => { fechado = pedido.id; aviso.style.display = 'none'; };
+            aviso.style.display = 'block';
+            return;
+        }
+        aviso.style.display = 'none';
+    }
+
+    verificar();
+    setInterval(verificar, 30000);
+});
+</script>
+
 
 </body>
 </html>

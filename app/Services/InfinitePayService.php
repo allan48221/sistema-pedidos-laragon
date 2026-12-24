@@ -84,6 +84,39 @@ $payload['address'] = array_filter([
         return null;
     }
 
+        /** Pergunta à InfinitePay se o pagamento foi mesmo aprovado. */
+    public function checkPayment(Order $order, ?string $transactionNsu, ?string $slug): ?array
+    {
+        $handle = $order->store->infinitepay_handle;
+
+        if (!$handle || !$transactionNsu || !$slug) {
+            return null;
+        }
+
+        try {
+            $response = Http::timeout(10)->post($this->baseUrl . '/payment_check', [
+                'handle' => $handle,
+                'order_nsu' => (string) $order->id,
+                'transaction_nsu' => $transactionNsu,
+                'slug' => $slug,
+            ]);
+
+            if ($response->successful() && $response->json('paid') === true) {
+                return $response->json();
+            }
+
+            Log::warning('InfinitePay: pagamento não confirmado', [
+                'order_id' => $order->id,
+                'status' => $response->status(),
+                'body' => $response->body(),
+            ]);
+        } catch (\Throwable $e) {
+            Log::error('InfinitePay: erro ao verificar pagamento', ['error' => $e->getMessage()]);
+        }
+
+        return null;
+    }
+
     private function formatPhoneNumber(?string $phone): ?string
     {
         if (!$phone) return null;

@@ -13,6 +13,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class OrderController extends Controller
@@ -195,6 +196,13 @@ class OrderController extends Controller
                     $total += $itemTotal;
                 }
 
+                // Pagamento online tem valor mínimo. O erro desfaz a transação: nada é salvo.
+                if ($validated['payment_method'] === 'infinitepay' && round($total + $deliveryFee, 2) < 1) {
+                    throw ValidationException::withMessages([
+                        'payment_method' => 'Para pagar online, o pedido precisa ser de no mínimo R$ 1,00.',
+                    ]);
+                }
+
                 $order->update(['total' => $total + $order->delivery_fee]);
 
                 return $order;
@@ -216,7 +224,7 @@ class OrderController extends Controller
         }
 
         // Só avisa a cozinha na criação se NÃO for InfinityPay.
-        // Pedidos via InfinityPay só aparecem na cozinha quando o webhook confirmar o pagamento.
+        // Pedidos via InfinityPay só são avisados quando o webhook confirmar o pagamento.
         if (!$isGatewayPayment) {
             event(new OrderStatusUpdated($order->load('items.product', 'items.addons.productAddon', 'table')));
         }
@@ -228,8 +236,15 @@ class OrderController extends Controller
                 return redirect()->away($paymentUrl);
             }
 
-            return redirect()->route('public.order.track', $order->id)
-                ->with('warning', 'Não conseguimos gerar o link de pagamento automaticamente. Fale com a loja pelo chat para combinar o pagamento.');
+            // Sem link de pagamento, o pedido não vale: cancela e devolve o cliente ao cardápio
+            $order->update([
+                'status' => 'cancelado',
+                'cancellation_reason' => 'Falha ao gerar o link de pagamento',
+            ]);
+
+            return back()
+                ->withInput()
+                ->withErrors(['payment_method' => 'Não foi possível gerar o pagamento. Seu pedido não foi concluído, tente novamente.']);
         }
 
         return redirect()->route('public.order.track', $order->id);

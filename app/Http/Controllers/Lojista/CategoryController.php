@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Lojista;
 
 use App\Http\Controllers\Controller;
 use App\Models\Category;
+use App\Services\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -30,7 +31,9 @@ class CategoryController extends Controller
 
         $validated['order'] = $store->categories()->count();
 
-        $store->categories()->create($validated);
+        $category = $store->categories()->create($validated);
+
+        ActivityLogger::log('category_created', "Criou a categoria \"{$category->name}\"");
 
         return redirect()->route('lojista.categories.index')
             ->with('success', 'Categoria criada com sucesso!');
@@ -44,7 +47,14 @@ class CategoryController extends Controller
             'name' => ['required', 'string', 'max:255'],
         ]);
 
+        $nomeAntigo = $category->name;
+
         $category->update($validated);
+
+        // Só registra se o nome mudou de verdade
+        if ($category->wasChanged('name')) {
+            ActivityLogger::log('category_updated', "Renomeou a categoria \"{$nomeAntigo}\" para \"{$category->name}\"");
+        }
 
         return redirect()->route('lojista.categories.index')
             ->with('success', 'Categoria atualizada com sucesso!');
@@ -58,7 +68,11 @@ class CategoryController extends Controller
             return back()->with('error', 'Não é possível excluir uma categoria que possui produtos.');
         }
 
+        $nome = $category->name;
+
         $category->delete();
+
+        ActivityLogger::log('category_deleted', "Excluiu a categoria \"{$nome}\"");
 
         return redirect()->route('lojista.categories.index')
             ->with('success', 'Categoria removida com sucesso!');
